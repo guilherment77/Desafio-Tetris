@@ -1,0 +1,388 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+
+#define TAM_FILA 5
+#define TAM_PILHA 3
+
+typedef struct {
+    char tipo;
+    int id;
+} Peca;
+
+typedef struct {
+    Peca itens[TAM_FILA];
+    int frente;
+    int tras;
+    int quantidade;
+} Fila;
+
+typedef struct {
+    Peca itens[TAM_PILHA];
+    int topo;
+} Pilha;
+
+int proximoId = 1;
+
+// =========================
+// PROTÓTIPOS
+// =========================
+
+Peca gerarPeca();
+
+// FILA
+void inicializarFila(Fila *fila);
+int filaCheia(Fila *fila);
+int filaVazia(Fila *fila);
+void enqueue(Fila *fila, Peca peca);
+Peca dequeue(Fila *fila);
+void mostrarFila(Fila *fila);
+
+// PILHA
+void inicializarPilha(Pilha *pilha);
+int pilhaCheia(Pilha *pilha);
+int pilhaVazia(Pilha *pilha);
+void push(Pilha *pilha, Peca peca);
+Peca pop(Pilha *pilha);
+void mostrarPilha(Pilha *pilha);
+
+// MESTRE
+void trocarFrenteTopo(Fila *fila, Pilha *pilha);
+void trocarTresPrimeiros(Fila *fila, Pilha *pilha);
+
+// =========================
+// MAIN
+// =========================
+
+int main() {
+
+    srand(time(NULL));
+
+    Fila fila;
+    Pilha pilha;
+
+    inicializarFila(&fila);
+    inicializarPilha(&pilha);
+
+    // Preenche a fila inicial
+    for(int i = 0; i < TAM_FILA; i++) {
+        enqueue(&fila, gerarPeca());
+    }
+
+    int opcao;
+
+    do {
+
+        printf("\n====================================\n");
+        printf("         TETRIS STACK\n");
+        printf("====================================\n");
+
+        mostrarFila(&fila);
+        mostrarPilha(&pilha);
+
+        printf("\n1 - Jogar peca");
+        printf("\n2 - Reservar peca");
+        printf("\n3 - Usar peca reservada");
+        printf("\n4 - Trocar frente da fila com topo da pilha");
+        printf("\n5 - Trocar 3 primeiros da fila com a pilha");
+        printf("\n0 - Sair");
+
+        printf("\n\nOpcao: ");
+        scanf("%d", &opcao);
+
+        switch(opcao) {
+
+            case 1: {
+
+                Peca jogada = dequeue(&fila);
+
+                printf("\nPeca jogada: %c (ID %d)\n",
+                       jogada.tipo,
+                       jogada.id);
+
+                enqueue(&fila, gerarPeca());
+
+                break;
+            }
+
+            case 2: {
+
+                if(pilhaCheia(&pilha)) {
+
+                    printf("\nReserva cheia!\n");
+                }
+                else {
+
+                    Peca reservada = dequeue(&fila);
+
+                    push(&pilha, reservada);
+
+                    printf("\nPeca enviada para reserva: %c (ID %d)\n",
+                           reservada.tipo,
+                           reservada.id);
+
+                    enqueue(&fila, gerarPeca());
+                }
+
+                break;
+            }
+
+            case 3: {
+
+                if(pilhaVazia(&pilha)) {
+
+                    printf("\nReserva vazia!\n");
+                }
+                else {
+
+                    Peca usada = pop(&pilha);
+
+                    printf("\nPeca usada da reserva: %c (ID %d)\n",
+                           usada.tipo,
+                           usada.id);
+                }
+
+                break;
+            }
+
+            case 4:
+
+                trocarFrenteTopo(&fila, &pilha);
+                break;
+
+            case 5:
+
+                trocarTresPrimeiros(&fila, &pilha);
+                break;
+
+            case 0:
+
+                printf("\nEncerrando programa...\n");
+                break;
+
+            default:
+
+                printf("\nOpcao invalida!\n");
+        }
+
+    } while(opcao != 0);
+
+    return 0;
+}
+
+// =========================
+// GERAR PEÇA
+// =========================
+
+Peca gerarPeca() {
+
+    char tipos[] = {'I', 'O', 'T', 'L', 'J', 'S', 'Z'};
+
+    Peca p;
+
+    p.tipo = tipos[rand() % 7];
+    p.id = proximoId++;
+
+    return p;
+}
+
+// =========================
+// FILA
+// =========================
+
+void inicializarFila(Fila *fila) {
+
+    fila->frente = 0;
+    fila->tras = -1;
+    fila->quantidade = 0;
+}
+
+int filaCheia(Fila *fila) {
+
+    return fila->quantidade == TAM_FILA;
+}
+
+int filaVazia(Fila *fila) {
+
+    return fila->quantidade == 0;
+}
+
+void enqueue(Fila *fila, Peca peca) {
+
+    if(filaCheia(fila))
+        return;
+
+    fila->tras = (fila->tras + 1) % TAM_FILA;
+
+    fila->itens[fila->tras] = peca;
+
+    fila->quantidade++;
+}
+
+Peca dequeue(Fila *fila) {
+
+    Peca vazia = {'X', -1};
+
+    if(filaVazia(fila))
+        return vazia;
+
+    Peca removida = fila->itens[fila->frente];
+
+    fila->frente = (fila->frente + 1) % TAM_FILA;
+
+    fila->quantidade--;
+
+    return removida;
+}
+
+void mostrarFila(Fila *fila) {
+
+    printf("\n\nFila:\n");
+
+    for(int i = 0; i < fila->quantidade; i++) {
+
+        int indice =
+            (fila->frente + i) % TAM_FILA;
+
+        printf("[%c|%d] ",
+               fila->itens[indice].tipo,
+               fila->itens[indice].id);
+    }
+
+    printf("\n");
+}
+
+// =========================
+// PILHA
+// =========================
+
+void inicializarPilha(Pilha *pilha) {
+
+    pilha->topo = -1;
+}
+
+int pilhaCheia(Pilha *pilha) {
+
+    return pilha->topo == TAM_PILHA - 1;
+}
+
+int pilhaVazia(Pilha *pilha) {
+
+    return pilha->topo == -1;
+}
+
+void push(Pilha *pilha, Peca peca) {
+
+    if(pilhaCheia(pilha))
+        return;
+
+    pilha->topo++;
+
+    pilha->itens[pilha->topo] = peca;
+}
+
+Peca pop(Pilha *pilha) {
+
+    Peca vazia = {'X', -1};
+
+    if(pilhaVazia(pilha))
+        return vazia;
+
+    Peca removida = pilha->itens[pilha->topo];
+
+    pilha->topo--;
+
+    return removida;
+}
+
+void mostrarPilha(Pilha *pilha) {
+
+    printf("\nReserva (Pilha):\n");
+
+    if(pilhaVazia(pilha)) {
+
+        printf("[VAZIA]\n");
+        return;
+    }
+
+    for(int i = pilha->topo; i >= 0; i--) {
+
+        printf("[%c|%d]\n",
+               pilha->itens[i].tipo,
+               pilha->itens[i].id);
+    }
+}
+
+// =========================
+// NÍVEL MESTRE
+// =========================
+
+void trocarFrenteTopo(Fila *fila, Pilha *pilha) {
+
+    if(filaVazia(fila)) {
+
+        printf("\nFila vazia!\n");
+        return;
+    }
+
+    if(pilhaVazia(pilha)) {
+
+        printf("\nPilha vazia!\n");
+        return;
+    }
+
+    Peca temp;
+
+    temp = fila->itens[fila->frente];
+
+    fila->itens[fila->frente] =
+        pilha->itens[pilha->topo];
+
+    pilha->itens[pilha->topo] = temp;
+
+    printf("\nTroca realizada com sucesso!\n");
+}
+
+void trocarTresPrimeiros(Fila *fila, Pilha *pilha) {
+
+    if(pilha->topo != 2) {
+
+        printf("\nA pilha deve conter exatamente 3 pecas.\n");
+        return;
+    }
+
+    if(fila->quantidade < 3) {
+
+        printf("\nA fila deve possuir pelo menos 3 pecas.\n");
+        return;
+    }
+
+    Peca temp[3];
+
+    // Salva os 3 primeiros da fila
+    for(int i = 0; i < 3; i++) {
+
+        int indice =
+            (fila->frente + i) % TAM_FILA;
+
+        temp[i] = fila->itens[indice];
+    }
+
+    // Pilha -> Fila
+    for(int i = 0; i < 3; i++) {
+
+        int indice =
+            (fila->frente + i) % TAM_FILA;
+
+        fila->itens[indice] =
+            pilha->itens[2 - i];
+    }
+
+    // Fila -> Pilha
+    for(int i = 0; i < 3; i++) {
+
+        pilha->itens[i] = temp[i];
+    }
+
+    printf("\nTroca dos 3 elementos realizada!\n");
+}
